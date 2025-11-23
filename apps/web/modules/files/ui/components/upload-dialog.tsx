@@ -44,6 +44,13 @@ export const UploadDialog = ({
     const file = acceptedFiles[0];
 
     if (file) {
+      // Check file size before accepting
+      const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB
+      if (file.size > MAX_FILE_SIZE) {
+        alert(`File too large! Maximum size is ${MAX_FILE_SIZE / (1024 * 1024)}MB. Please:\n• Split into smaller files\n• Use plain text format\n• Copy-paste content directly into chat`);
+        return;
+      }
+
       setUploadedFiles([file]);
       if (!uploadForm.filename) {
         setUploadForm((prev) => ({ ...prev, filename: file.name }));
@@ -60,6 +67,14 @@ export const UploadDialog = ({
         return;
       }
 
+      // Check file size limit (1MB)
+      const MAX_FILE_SIZE = 1 * 1024 * 1024;
+      if (blob.size > MAX_FILE_SIZE) {
+        alert(`File too large! Maximum size is ${MAX_FILE_SIZE / (1024 * 1024)}MB. For larger files, please:\n\n1. Split into smaller sections\n2. Convert to plain text (.txt)\n3. Use online PDF splitters\n4. Copy-paste text directly into chat`);
+        setIsUploading(false);
+        return;
+      }
+
       const filename = uploadForm.filename || blob.name;
 
       await addFile({
@@ -73,6 +88,9 @@ export const UploadDialog = ({
       handleCancel();
     } catch (error) {
       console.error(error);
+      if (error instanceof Error) {
+        alert(`Upload failed: ${error.message}`);
+      }
     } finally {
       setIsUploading(false);
     }

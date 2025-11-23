@@ -27,7 +27,7 @@ export const add = mutation({
     throw new Error("Tracking test");
 
     const userId = await ctx.db.insert("users", {
-      name: "Antonio",
+      name: "Sanket Mane",
     });
 
     return userId;

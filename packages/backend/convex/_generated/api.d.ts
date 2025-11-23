@@ -9,6 +9,13 @@
  */
 
 import type * as constants from "../constants.js";
+import type * as debug_addSimpleText from "../debug/addSimpleText.js";
+import type * as debug_clear from "../debug/clear.js";
+import type * as debug_fix from "../debug/fix.js";
+import type * as debug_knowledge from "../debug/knowledge.js";
+import type * as debug_storage from "../debug/storage.js";
+import type * as debug_testKnowledgeBase from "../debug/testKnowledgeBase.js";
+import type * as debug_upload from "../debug/upload.js";
 import type * as http from "../http.js";
 import type * as lib_extractTextContent from "../lib/extractTextContent.js";
 import type * as lib_secrets from "../lib/secrets.js";
@@ -23,6 +30,7 @@ import type * as private_vapi from "../private/vapi.js";
 import type * as private_widgetSettings from "../private/widgetSettings.js";
 import type * as public_contactSessions from "../public/contactSessions.js";
 import type * as public_conversations from "../public/conversations.js";
+import type * as public_files from "../public/files.js";
 import type * as public_messages from "../public/messages.js";
 import type * as public_organizations from "../public/organizations.js";
 import type * as public_secrets from "../public/secrets.js";
@@ -56,6 +64,13 @@ import type {
  */
 declare const fullApi: ApiFromModules<{
   constants: typeof constants;
+  "debug/addSimpleText": typeof debug_addSimpleText;
+  "debug/clear": typeof debug_clear;
+  "debug/fix": typeof debug_fix;
+  "debug/knowledge": typeof debug_knowledge;
+  "debug/storage": typeof debug_storage;
+  "debug/testKnowledgeBase": typeof debug_testKnowledgeBase;
+  "debug/upload": typeof debug_upload;
   http: typeof http;
   "lib/extractTextContent": typeof lib_extractTextContent;
   "lib/secrets": typeof lib_secrets;
@@ -70,6 +85,7 @@ declare const fullApi: ApiFromModules<{
   "private/widgetSettings": typeof private_widgetSettings;
   "public/contactSessions": typeof public_contactSessions;
   "public/conversations": typeof public_conversations;
+  "public/files": typeof public_files;
   "public/messages": typeof public_messages;
   "public/organizations": typeof public_organizations;
   "public/secrets": typeof public_secrets;

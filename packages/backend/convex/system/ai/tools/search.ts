@@ -30,18 +30,52 @@ export const search = createTool({
 
     const orgId = conversation.organizationId;
 
-    const searchResult = await rag.search(ctx, {
+    // Try multiple search variations to find better results
+    const searches: string[] = [
+      args.query,
+      args.query.toLowerCase(),
+      args.query.replace(/\s+/g, ' ').trim(),
+      // Add related terms for common topics
+      ...(args.query.toLowerCase().includes('shift') ? ['shift creation', 'assignment', 'scheduling'] : []),
+      ...(args.query.toLowerCase().includes('process') ? ['procedure', 'steps', 'workflow'] : [])
+    ];
+
+    let bestResult: any = null;
+    let bestScore: number = 0;
+
+    // Try different search queries to find the most relevant content
+    for (const searchQuery of searches) {
+      try {
+        const result: any = await rag.search(ctx, {
+          namespace: orgId,
+          query: searchQuery,
+          limit: 3,
+        });
+        
+        if (result.text && result.text.length > bestScore) {
+          bestResult = result;
+          bestScore = result.text.length;
+        }
+      } catch (error) {
+        console.log(`Search failed for query: ${searchQuery}`);
+      }
+    }
+
+    const searchResult: any = bestResult || await rag.search(ctx, {
       namespace: orgId,
       query: args.query,
       limit: 5,
     });
 
-    const contextText = `Found results in ${searchResult.entries
-      .map((e) => e.title || null)
-      .filter((t) => t !== null)
-      .join(", ")}. Here is the context:\n\n${searchResult.text}`;
+    const foundFiles: string[] = searchResult.entries
+      .map((e: any) => e.title || e.key || null)
+      .filter((t: any) => t !== null);
 
-    const response = await generateText({
+    const contextText: string = foundFiles.length > 0 
+      ? `Found results in: ${foundFiles.join(", ")}.\n\nContent:\n${searchResult.text || 'No specific content available, but these files are relevant.'}`
+      : `No specific documents found for "${args.query}".`;
+
+    const response: any = await generateText({
       messages: [
         {
           role: "system",
@@ -53,6 +87,15 @@ export const search = createTool({
         }
       ],
       model: openai.chat("gpt-4o-mini"),
+    });
+
+    // Debug: Log what we found
+    console.log("Search debug:", {
+      query: args.query,
+      foundFiles: foundFiles,
+      hasContent: !!searchResult.text,
+      contentLength: searchResult.text?.length || 0,
+      textPreview: searchResult.text?.substring(0, 200)
     });
 
     await supportAgent.saveMessage(ctx, {

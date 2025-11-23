@@ -8,7 +8,7 @@ import {
   vEntryId,
 } from "@convex-dev/rag";
 import { action, mutation, query, QueryCtx } from "../_generated/server";
-import { extractTextContent } from "../lib/extractTextContent";
+import { extractBasicTextContent } from "../lib/extractTextContent";
 import rag from "../system/ai/rag";
 import { Id } from "../_generated/dataModel";
 import { paginationOptsValidator } from "convex/server";
@@ -75,7 +75,12 @@ export const deleteFile = mutation({
     }
 
     if (entry.metadata?.storageId) {
-      await ctx.storage.delete(entry.metadata.storageId as Id<"_storage">)
+      try {
+        await ctx.storage.delete(entry.metadata.storageId as Id<"_storage">);
+      } catch (error) {
+        // Storage ID might not exist anymore, continue with RAG deletion
+        console.warn(`Storage ID ${entry.metadata.storageId} not found, continuing with entry deletion:`, error);
+      }
     }
 
     await rag.deleteAsync(ctx, {
@@ -83,6 +88,11 @@ export const deleteFile = mutation({
     });
   },
 });
+
+// File size limits (in bytes) to prevent memory overflow
+// Ultra-conservative 1MB limit to prevent any memory issues
+const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB limit
+const AI_PROCESSING_LIMIT = 512 * 1024; // Only use AI for files under 512KB
 
 export const addFile = action({
   args: {
@@ -126,32 +136,65 @@ export const addFile = action({
 
     const { bytes, filename, category } = args;
 
+    // Check file size limit to prevent memory overflow
+    if (bytes.byteLength > MAX_FILE_SIZE) {
+      throw new ConvexError({
+        code: "BAD_REQUEST",
+        message: `File too large. Maximum size is ${MAX_FILE_SIZE / (1024 * 1024)}MB. Please split large documents into smaller files.`
+      });
+    }
+
     const mimeType = args.mimeType || guessMimeType(filename, bytes);
     const blob = new Blob([bytes], { type: mimeType });
 
     const storageId = await ctx.storage.store(blob);
 
-    const text = await extractTextContent(ctx, {
-      storageId,
-      filename,
-      bytes,
-      mimeType,
-    });
+    // Ultra-simple processing to avoid memory issues
+    let text: string;
+    let contentHash: string;
+    
+    try {
+      // Compute hash from small sample to minimize memory usage
+      const sampleSize = Math.min(1024, bytes.byteLength);
+      const sample = bytes.slice(0, sampleSize);
+      contentHash = await contentHashFromArrayBuffer(sample);
+      
+      // Use memory-efficient text extraction that actually processes PDFs
+      text = await extractBasicTextContent(ctx, {
+        storageId,
+        filename,
+        mimeType,
+      });
+      
+    } catch (error) {
+      console.error(`File processing error for ${filename}:`, error);
+      
+      // Provide detailed fallback with debugging info
+      console.error(`Detailed error for ${filename}:`, {
+        errorMessage: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        filename,
+        mimeType,
+        fileSize: bytes.byteLength
+      });
+      
+      text = `[${filename}] - File uploaded but content extraction failed due to: ${error instanceof Error ? error.message : 'Unknown error'}. The AI can still reference this file by name.`;
+      contentHash = await contentHashFromArrayBuffer(bytes.slice(0, Math.min(512, bytes.byteLength)));
+    }
 
+    // Add to RAG with minimal data
     const { entryId, created } = await rag.add(ctx, {
-      // SUPER IMPORTANT: What search space to add this to. You cannot search across namespaces,
-      // If not added, it will be considered global (we do not want this)
       namespace: orgId,
       text,
       key: filename,
       title: filename,
       metadata: {
-        storageId, // Important for file deletion
-        uploadedBy: orgId, // Important for deletion
+        storageId,
+        uploadedBy: orgId,
         filename,
         category: category ?? null,
       } as EntryMetadata,
-      contentHash: await contentHashFromArrayBuffer(bytes) // To avoid re-inserting if the file content hasn't changed
+      contentHash
     });
 
     if (!created) {

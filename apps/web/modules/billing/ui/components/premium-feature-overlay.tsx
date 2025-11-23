@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
+import { UpgradeButton } from "./upgrade-button";
 
 interface Feature {
   icon: LucideIcon;
@@ -108,13 +109,17 @@ export const PremiumFeatureOverlay = ({
               ))}
             </div>
 
-            <Button
-              className="w-full"
-              onClick={() => router.push("/billing")}
-              size="lg"
-            >
-              View Plans
-            </Button>
+            <div className="space-y-2">
+              <UpgradeButton />
+              <Button
+                className="w-full"
+                onClick={() => router.push("/billing")}
+                size="lg"
+                variant="outline"
+              >
+                View Plans
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>

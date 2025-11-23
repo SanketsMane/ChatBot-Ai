@@ -1,19 +1,11 @@
-import { PremiumFeatureOverlay } from "@/modules/billing/ui/components/premium-feature-overlay";
+import { ProPlanProtect } from "@/modules/billing/ui/components/pro-plan-protect";
 import { VapiView } from "@/modules/plugins/ui/views/vapi-view";
-import { Protect } from "@clerk/nextjs";
 
 const Page = () => {
   return (
-    <Protect
-      condition={(has) => has({ plan: "pro" })}
-      fallback={
-        <PremiumFeatureOverlay>
-          <VapiView />
-        </PremiumFeatureOverlay>
-      }
-    >
+    <ProPlanProtect>
       <VapiView />
-    </Protect>
+    </ProPlanProtect>
   );
 };
  
